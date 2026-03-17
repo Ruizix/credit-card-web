@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Credit Card Pro</title>
+<meta name="description" content="Simulador de pago con tarjeta de crédito/débito (Visa o MasterCard).">
+<meta name="author" content="Desarrollador: Héctor Ruiz Trejo">
+
+<style>
+
+/* BODY */
+body{
+font-family:Arial;
+background:linear-gradient(135deg,#0f2027,#2c5364,#6a11cb);
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+margin:0;
+}
+
+
+/* CONTENEDOR */
+.container{
+display:flex;
+gap:40px;
+background:rgba(255,255,255,.1);
+padding:30px;
+border-radius:15px;
+backdrop-filter:blur(10px);
+-webkit-backdrop-filter:blur(10px);
+}
+
+/* TARJETA */
+.card{
+width:320px;
+height:200px;
+position:relative;
+transform-style:preserve-3d;
+transition:0.8s;
+}
+
+.card.flip{
+transform:rotateY(180deg);
+}
+
+.face{
+position:absolute;
+width:100%;
+height:100%;
+border-radius:15px;
+color:white;
+padding:20px;
+backface-visibility:hidden;
+}
+
+.front{
+background:linear-gradient(135deg,#6a11cb,#2575fc);
+}
+
+.back{
+background:#333;
+transform:rotateY(180deg);
+}
+
+.black{
+background:black;height:40px;margin-top:10px;
+}
+
+.cvv{
+background:white;color:black;margin-top:30px;padding:5px;text-align:right;
+}
+
+/* FORM */
+input{
+display:block;
+margin-bottom:10px;
+padding:10px;
+width:250px;
+}
+
+button{
+padding:10px;
+background:#2575fc;
+color:white;
+border:none;
+cursor:pointer;
+}
+
+.error{
+color:red;
+}
+
+/* LOADER */
+.loader{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,.8);
+display:flex;
+justify-content:center;
+align-items:center;
+color:white;
+font-size:2rem;
+opacity:0;
+pointer-events:none;
+transition:.3s;
+}
+
+.loader.active{
+opacity:1;
+pointer-events:all;
+}
+
+</style>
+</head>
+
+<body>
+<header style="position:absolute; top:20px; text-align:center; width:100%; color:white;">
+  <h1>Simulador de Pago</h1>
+  <p>Ingresa los datos de tu tarjeta para procesar un pago seguro</p>
+</header>
+<div class="container">
+
+<!-- TARJETA -->
+<div class="card" id="card">
+
+<div class="face front">
+<h3 id="number">#### #### #### ####</h3>
+<p id="name">NOMBRE</p>
+<span id="expiry">MM/YY</span>
+<p id="logo">CARD</p>
+</div>
+
+<div class="face back">
+<div class="black"></div>
+<div class="cvv"><span id="cvv-text">###</span></div>
+</div>
+
+</div>
+
+<!-- FORM -->
+<div>
+<input id="num" placeholder="Número">
+<input id="nam" placeholder="Nombre">
+<input id="exp" placeholder="MM/YY">
+<input id="cvv" placeholder="CVV">
+
+<p class="error" id="error"></p>
+
+<button id="pay">Pagar</button>
+</div>
+
+</div>
+
+<div class="loader" id="loader">Procesando...</div>
+
+<script>
+
+/* ELEMENTOS */
+const num = document.getElementById("num");
+const nam = document.getElementById("nam");
+const exp = document.getElementById("exp");
+const cvv = document.getElementById("cvv");
+
+const number = document.getElementById("number");
+const nameText = document.getElementById("name");
+const expiry = document.getElementById("expiry");
+const cvvText = document.getElementById("cvv-text");
+const logo = document.getElementById("logo");
+
+const card = document.getElementById("card");
+const error = document.getElementById("error");
+const loader = document.getElementById("loader");
+
+/* TIEMPO REAL */
+num.addEventListener("input", ()=>{
+let v = num.value.replace(/\D/g,"").slice(0,16);
+v = v.replace(/(.{4})/g,"$1 ");
+num.value = v;
+
+number.textContent = v || "#### #### #### ####";
+
+/* DETECCIÓN */
+if(v.startsWith("4")) logo.textContent="VISA";
+else if(/^5[1-5]/.test(v)) logo.textContent="MASTERCARD";
+else logo.textContent="CARD";
+
+});
+
+nam.addEventListener("input",()=>{
+nameText.textContent = nam.value || "NOMBRE";
+});
+
+exp.addEventListener("input",()=>{
+expiry.textContent = exp.value || "MM/YY";
+});
+
+cvv.addEventListener("input",()=>{
+cvvText.textContent = cvv.value || "###";
+});
+
+/* FLIP */
+cvv.addEventListener("focus",()=>card.classList.add("flip"));
+cvv.addEventListener("blur",()=>card.classList.remove("flip"));
+
+/* LUHN */
+function luhn(n){
+n=n.replace(/\s/g,"");
+let sum=0,alt=false;
+for(let i=n.length-1;i>=0;i--){
+let d=parseInt(n[i]);
+if(alt){d*=2;if(d>9)d-=9;}
+sum+=d;alt=!alt;
+}
+return sum%10===0;
+}
+
+/* PAGO */
+document.getElementById("pay").onclick=()=>{
+
+error.textContent="";
+
+if(!luhn(num.value)) return error.textContent="Tarjeta inválida";
+if(nam.value.length<3) return error.textContent="Nombre inválido";
+if(cvv.value.length<3) return error.textContent="CVV inválido";
+
+loader.classList.add("active");
+
+setTimeout(()=>{
+loader.classList.remove("active");
+alert("Pago exitoso");
+},2000);
+
+};
+
+</script>
+<footer style="position:absolute; bottom:10px; width:100%; text-align:center; color:white; font-size:0.9rem;">
+  Desarrollado por Héctor Ruiz Trejo • 2026
+</footer>
+</body>
+</html>
